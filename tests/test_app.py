@@ -192,7 +192,7 @@ def test_settings_panel(app):
     ready(app)
     app.click("settingsButton")
     assert app["panel"] == "settings"
-    app.click("scheduleSwitch")
+    app.click("switch schedule")
     assert app.settings.get("schedule") is True
     app.click("time1")
     for digit in (Qt.Key.Key_1, Qt.Key.Key_2, Qt.Key.Key_3, Qt.Key.Key_0):

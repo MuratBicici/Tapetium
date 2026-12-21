@@ -28,9 +28,17 @@ A full-screen wallpaper gallery for Windows. Part of the ium family.
 
 `tapetium --show`, `--settings`, `--next`, `--random`, `--wait` (start in the background), `--quit`
 
+## Settings and updates
+
+Alone, the settings also hold the shortcut, the language, the look of the ium family (dark or light, the wallpaper's colours or your
+own) and the updates; inside Corium those last two are in Corium's settings.
+
+An installed Tapetium looks once a day on GitHub for a new version and changes over while its window is closed. The settings can turn that into a question, or off.
+It is a plain download: nothing about you or your computer is sent. Run from source, it looks for nothing.
+
 ## Privacy
 
-Tapetium does not use the internet. Settings, favourites and small copies of your pictures stay in `%LOCALAPPDATA%\ium`.
+Besides looking for updates, Tapetium does not use the internet. Settings, favourites and small copies of your pictures stay in `%LOCALAPPDATA%\ium`.
 Your own pictures are never changed.
 
 ## Known limits

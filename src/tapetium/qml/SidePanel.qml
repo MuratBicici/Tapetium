@@ -41,6 +41,6 @@ Item {
             }
         }
     }
-    Component { id: settingsPage; SettingsPage { width: holder.width } }
+    Component { id: settingsPage; GallerySettings { width: holder.width } }
     Component { id: colorsPage; ColorsPage { width: holder.width; item: side.item } }
 }

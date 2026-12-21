@@ -7,7 +7,7 @@ Column {
     readonly property var t: i18n.t
     readonly property var c: theme.colors
     readonly property var v: settings.values
-    spacing: 26
+    spacing: 14
 
     function addFolder() { folderDialog.open() }
     FolderDialog {
@@ -16,18 +16,14 @@ Column {
         onVisibleChanged: gallery.dialog(visible)
         onAccepted: gallery.addFolder(selectedFolder.toString())
     }
-    component Heading: Label { font.pixelSize: 13; color: page.c.accent }
-
-    // Folders
-    Column {
-        width: parent.width; spacing: 8
-        Heading { text: page.t.folders }
+    SettingsGroup {
+        title: page.t.folders
         Repeater {
             model: gallery.folders
             Rectangle {
                 id: line
                 required property var modelData
-                width: page.width; height: 44; radius: 14; color: page.c.surface
+                width: parent.width; height: 44; radius: 14; color: page.c.base
                 Icon { id: sign; name: "folder"; size: 18; x: 14; anchors.verticalCenter: parent.verticalCenter; color: page.c.muted }
                 Label {
                     anchors { left: sign.right; leftMargin: 10; right: remove.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
@@ -41,15 +37,9 @@ Column {
         Pill { icon: "plus"; text: page.t.add_folder; onClicked: page.addFolder() }
     }
 
-    // Parts of the day
-    Column {
-        width: parent.width; spacing: 8
-        Item {
-            width: parent.width; height: 26
-            Heading { text: page.t.schedule; anchors.verticalCenter: parent.verticalCenter }
-            Switch { objectName: "scheduleSwitch"; anchors.right: parent.right; on: page.v.schedule; onToggled: on => settings.write("schedule", on) }
-        }
-        Label { dim: true; width: parent.width; wrapMode: Text.Wrap; text: page.t.schedule_hint }
+    SettingsGroup {  // the parts of the day
+        title: page.t.day_parts
+        SettingSwitch { key: "schedule"; text: page.t.schedule; hint: page.t.schedule_hint }
         Repeater {
             model: ["morning", "day", "evening", "night"]
             Rectangle {
@@ -59,7 +49,7 @@ Column {
                 readonly property int count: (gallery.parts[modelData] || []).length
                 readonly property bool now: gallery.activePart === modelData
                 property bool bad: false
-                width: page.width; height: 48; radius: 14; color: page.c.surface
+                width: parent.width; height: 48; radius: 14; color: page.c.base
                 border { width: 1; color: bad ? page.c.accent2 : now ? page.c.accent : "transparent" }
                 opacity: page.v.schedule ? 1 : 0.6
                 Icon { id: partIcon; name: part.modelData; x: 14; size: 20; color: part.now ? page.c.accent : page.c.muted; anchors.verticalCenter: parent.verticalCenter }
@@ -70,7 +60,7 @@ Column {
                 }
                 Rectangle {
                     anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                    width: 66; height: 32; radius: 10; color: page.c.base
+                    width: 66; height: 32; radius: 10; color: page.c.surface
                     border { width: 1; color: time.activeFocus ? page.c.accent : page.c.border }
                     TextInput {
                         id: time
@@ -98,5 +88,5 @@ Column {
         }
     }
 
-    GeneralSettings { width: parent.width }
+    SharedSettings { width: parent.width }
 }
