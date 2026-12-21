@@ -1,0 +1,10 @@
+{
+  "id": "tapetium",
+  "name": "Tapetium",
+  "version": "0.1.2",
+  "engine": "0.2.1",
+  "icon": "icon.png",
+  "summary": { "en": "Full-screen wallpaper gallery", "tr": "Tam ekran duvar kağıdı galerisi" },
+  "commands": ["show", "settings", "next", "random"],
+  "entry": "tapetium.main:Tapetium"
+}
