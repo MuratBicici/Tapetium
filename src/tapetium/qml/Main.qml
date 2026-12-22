@@ -353,6 +353,24 @@ Item {
                 : broken ? root.t.broken : root.item.cloud && root.copyTick >= 0 && !gallery.scene(root.item.path) ? root.t.cloud : ""
         }
         Item { width: 1; height: 8 }
+        // Which screen gets it; only there with more than one
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: root.item !== null && gallery.screens.length > 1; spacing: 8; bottomPadding: 4
+            Pill { objectName: "screenAll"; implicitHeight: 32; side: 13; text: root.t.all_screens; on: gallery.screen === ""; onClicked: gallery.chooseScreen("") }
+            Repeater {
+                model: gallery.screens
+                Pill {
+                    required property var modelData
+                    required property int index
+                    objectName: "screen" + index
+                    implicitHeight: 32; side: 13
+                    text: root.t.screen.replace("{0}", index + 1) + "  ·  " + modelData.size
+                    on: gallery.screen === modelData.id
+                    onClicked: gallery.chooseScreen(modelData.id)
+                }
+            }
+        }
         // Parts of the day of this picture
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -466,7 +484,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.height - 34; opacity: root.chrome * 0.9; dim: true
         visible: root.item !== null
-        text: [["←  →", root.t.key_browse], ["Enter", root.t.key_apply], ["F", root.t.key_favorite], ["1-4", root.t.key_parts], ["C", root.t.key_colors], ["Tab", root.t.key_tab], ["Esc", root.t.key_close]].map(p => p.join("  ")).join("      ")
+        text: [["←  →", root.t.key_browse], ["Enter", root.t.key_apply], ["F", root.t.key_favorite], ["1-4", root.t.key_parts], ...(gallery.screens.length > 1 ? [["M", root.t.key_screen]] : []), ["C", root.t.key_colors], ["Tab", root.t.key_tab], ["Esc", root.t.key_close]].map(p => p.join("  ")).join("      ")
     }
     Label {
         anchors { right: parent.right; bottom: parent.bottom; rightMargin: 28; bottomMargin: 18 }
@@ -514,6 +532,7 @@ Item {
         case Qt.Key_F: if (!e.isAutoRepeat && item) gallery.toggleFavorite(item.path); break
         case Qt.Key_C: if (!e.isAutoRepeat && item) panel = panel ? "" : "colors"; break
         case Qt.Key_S: if (!e.isAutoRepeat) panel = "settings"; break
+        case Qt.Key_M: if (!e.isAutoRepeat) gallery.nextScreen(); break
         case Qt.Key_1: case Qt.Key_2: case Qt.Key_3: case Qt.Key_4:
             if (!e.isAutoRepeat && item) gallery.togglePart(dayParts[e.key - Qt.Key_1], item.path); break
         case Qt.Key_Tab: case Qt.Key_Backtab: {

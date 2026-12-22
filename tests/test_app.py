@@ -81,7 +81,7 @@ def app(qt, tmp_path, monkeypatch):
     (folder / "zz-broken.jpg").write_bytes(b"not a picture")
     shown = []
 
-    def set_wallpaper(path, _work):
+    def set_wallpaper(path, _work, _screen=""):
         if "refuse" in os.environ.get("TAPETIUM_TEST", ""):
             raise OSError("refused")
         assert Path(path).is_file()

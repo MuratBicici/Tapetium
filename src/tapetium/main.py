@@ -13,7 +13,8 @@ HERE = Path(__file__).resolve().parent
 
 
 class Tapetium(Module):
-    defaults: ClassVar[dict] = {"folders": [], "shortcut": "ctrl+alt+w", "schedule": False, "starts": schedule.DEFAULT_STARTS, "live_file": "", "live_format": "css"}
+    defaults: ClassVar[dict] = {"folders": [], "shortcut": "ctrl+alt+w", "schedule": False, "starts": schedule.DEFAULT_STARTS, "live_file": "", "live_format": "css",
+                                "screen": ""}
     menu = (("tray_open", "show"), ("tray_next", "next"), ("tray_random", "random"), ("settings", "settings"))
 
     def __init__(self, qt, manifest=None, folder=HERE, host=None) -> None:
@@ -21,6 +22,7 @@ class Tapetium(Module):
         self.gallery = Gallery(self.settings, self.theme)
         self.gallery.closeRequested.connect(self._close)
         self.gallery.dialogChanged.connect(self.dialog)
+        self.gallery.look_at_screens()
         self.gallery.follow_desktop()
         self.gallery.scan()
         self.gallery.tick()

@@ -27,16 +27,23 @@ class ApplyJob(QRunnable):
     class Signals(QObject):
         done = Signal(str, str, object)  # picture, file Windows shows ("" on failure), colours or None
 
-    def __init__(self, path: str, work: Path, change: bool) -> None:
+    def __init__(self, path: str, work: Path, change: bool, screen: str = "") -> None:
         super().__init__()
         self.setAutoDelete(False)
-        self.path, self.work, self.change, self.signals = path, work, change, ApplyJob.Signals()
+        self.path, self.work, self.change, self.screen, self.signals = path, work, change, screen, ApplyJob.Signals()
+        self.now = ""  # what Windows calls the wallpaper afterwards; with a picture for each screen that need not be this one
 
     def run(self) -> None:
         shown, colors = "", None
         try:
-            shown = desktop.set_wallpaper(self.path, self.work) if self.change else self.path
-            colors = palette.from_file(shown)
+            if self.screen:
+                shown = desktop.set_wallpaper(self.path, self.work, self.screen)
+                main = next((s["shown"] for s in desktop.screens() if s["main"]), "")
+                self.now = desktop.current_wallpaper()
+                colors = palette.from_file(main or shown)  # the family takes its colours from the main screen
+            else:
+                shown = self.now = desktop.set_wallpaper(self.path, self.work) if self.change else self.path
+                colors = palette.from_file(shown)
         except Exception as error:  # noqa: BLE001  (whatever goes wrong, the interface needs an answer)
             log.error("The wallpaper did not change: %s", error)
         self.signals.done.emit(self.path, shown, colors)
@@ -54,6 +61,7 @@ class Gallery(QObject):
     closeRequested = Signal()
     dialogChanged = Signal(bool)
     previewChanged = Signal(str, "QVariantMap")
+    screensChanged = Signal()
 
     def __init__(self, settings: Settings, theme: Theme, now=datetime.now) -> None:
         super().__init__()
@@ -73,6 +81,7 @@ class Gallery(QObject):
         self._screen = (0, 0)
         self._scanning = self._rescan = False
         self._was_active = ""
+        self._attached: list[dict] = []  # with more than one screen: what desktop.screens() said last
         self.copy_pool = QThreadPool(self)
         self.copy_pool.setMaxThreadCount(max(2, min(4, (os.cpu_count() or 4) // 2)))
         self.slow_pool = QThreadPool(self)  # one at a time, so wallpapers change in the order they were chosen
@@ -161,8 +170,54 @@ class Gallery(QObject):
     def broken(self, path: str) -> bool:
         return self._copies.get(path) == ("", "")
 
+    # --- screens ---
+    @staticmethod
+    def _several() -> bool:
+        return len(QGuiApplication.screens()) > 1
+
+    def look_at_screens(self) -> None:
+        """Only with more than one: a single screen needs no choice."""
+        if not self._several():
+            self._know([])
+            return
+        found: list[dict] = []
+        job = _Task(lambda: found.extend(desktop.screens()))
+        self._jobs.add(job)
+
+        def done(job=job) -> None:
+            QTimer.singleShot(0, lambda: self._jobs.discard(job))
+            self._know(found if len(found) > 1 else [])
+
+        job.signals.done.connect(done)
+        self.slow_pool.start(job)
+
+    def _know(self, found: list[dict]) -> None:
+        if found != self._attached:
+            self._attached = found
+            self.screensChanged.emit()
+
+    screens = Property("QVariantList", lambda self: [{"id": s["id"], "size": f"{s['width']} × {s['height']}"} for s in self._attached], notify=screensChanged)
+
+    @Property(str, notify=screensChanged)
+    def screen(self) -> str:
+        """The screen that gets the picture; "" for all of them. One that is not attached now is left alone."""
+        wanted = self.settings.get("screen")
+        return wanted if any(s["id"] == wanted for s in self._attached) else ""
+
+    @Slot(str)
+    def chooseScreen(self, screen: str) -> None:
+        self.settings.set("screen", screen)
+        self.screensChanged.emit()
+
+    @Slot()
+    def nextScreen(self) -> None:
+        ids = ["", *(s["id"] for s in self._attached)]
+        if len(ids) > 1:
+            self.chooseScreen(ids[(ids.index(self.screen) + 1) % len(ids)])
+
     # --- opening and closing ---
     def open(self) -> None:
+        self.look_at_screens()
         screen = self._screen_size()
         if screen != self._screen:
             self._screen = screen
@@ -269,7 +324,14 @@ class Gallery(QObject):
 
     @Slot(result=str)
     def current(self) -> str:
-        """The picture on the desktop, as a path from the library when we know it."""
+        """The picture on the desktop (on the chosen screen), as a path from the library when we know it."""
+        if self.screen:
+            shown = next(s["shown"] for s in self._attached if s["id"] == self.screen)
+            ours = self._state.get("screens", {}).get(self.screen, {})
+            if shown and desktop.same_file(shown, ours.get("shown", "")):
+                return ours["picture"]
+            if found := next((i["path"] for i in self._items if desktop.same_file(i["path"], shown)), ""):
+                return found
         shown = desktop.current_wallpaper()
         if not shown or desktop.same_file(shown, self._state.get("shown", "")):
             return self._state.get("picture", "")
@@ -285,20 +347,26 @@ class Gallery(QObject):
     def apply(self, path: str) -> None:
         if self.settings.get("schedule"):
             self._remember(part=schedule.current(self._now(), self._starts())[1])  # a choice by hand stays until the next part
-        self._start(path)
+        self._start(path, screen=self.screen)
 
-    def _start(self, path: str, change: bool = True) -> None:
-        job = ApplyJob(path, self.root, change)
+    def _start(self, path: str, change: bool = True, screen: str = "") -> None:
+        job = ApplyJob(path, self.root, change, screen)
         self._jobs.add(job)
         job.signals.done.connect(lambda picture, shown, colors, job=job: self._finished(picture, shown, colors, job))
         self.slow_pool.start(job)
 
     def _finished(self, picture: str, shown: str, colors: dict | None, job: ApplyJob) -> None:
         QTimer.singleShot(0, lambda: self._jobs.discard(job))
-        if shown:
-            self._remember(picture=picture, shown=shown)
+        if shown and job.screen:
+            own = {**self._state.get("screens", {}), job.screen: {"picture": picture, "shown": shown}}
+            main = any(s["id"] == job.screen and s["main"] for s in self._attached)
+            self._remember(shown=job.now, screens=own, **({"picture": picture} if main else {}))
+            self._know([{**s, "shown": shown} if s["id"] == job.screen else s for s in self._attached])
+        elif shown:
+            self._remember(picture=picture, shown=shown, screens={})
+            self._know([{**s, "shown": shown} for s in self._attached] if job.change else self._attached)
         if colors:
-            self.theme.publish(colors, shown)
+            self.theme.publish(colors, job.now)
             self._write_live()
         if job.change:
             self.applied.emit(picture, bool(shown))
