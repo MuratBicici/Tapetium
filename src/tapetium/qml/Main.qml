@@ -277,7 +277,7 @@ Item {
         height: parent.height * 0.60; opacity: root.chrome
         gradient: Gradient {
             GradientStop { position: 0; color: root.faded(root.c.base, 0) }
-            GradientStop { position: 0.5; color: root.faded(root.c.base, 0.58) }
+            GradientStop { position: 0.5; color: root.faded(root.c.base, theme.light ? 0.74 : 0.68) }  // enough under the title on the lightest and the darkest picture
             GradientStop { position: 1; color: root.faded(root.c.base, 0.94) }
         }
     }
@@ -337,7 +337,7 @@ Item {
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.item ? (root.item.group || root.item.tab) : ""; visible: text !== ""
-            color: root.c.accent
+            color: theme.light ? root.c.text : Qt.tint(root.c.text, root.faded(root.c.accent, 0.45)); opacity: theme.light ? 0.8 : 1   // the plain accent is lost on some pictures
         }
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
