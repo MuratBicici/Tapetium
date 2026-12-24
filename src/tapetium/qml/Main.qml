@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Dialogs
 import Ium
 
@@ -294,13 +295,33 @@ Item {
     }
 
     // --- TABS ---
+    Item {
+        id: tabMask
+        width: tabBar.width; height: tabBar.height; visible: false; layer.enabled: tabBar.longer
+        readonly property real soft: Math.min(0.2, 56 / Math.max(1, width))
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 1 - Math.min(1, tabBar.contentX / 24)) }
+                GradientStop { position: tabMask.soft; color: "white" }
+                GradientStop { position: 1 - tabMask.soft; color: "white" }
+                GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 1 - Math.max(0, Math.min(1, (tabBar.contentWidth - tabBar.width - tabBar.contentX) / 24))) }
+            }
+        }
+    }
     Flickable {
         id: tabBar
         visible: gallery.items.length > 0
-        readonly property real room: root.width - 2 * 130
+        function whole(n) { return Math.round(n * Screen.devicePixelRatio) / Screen.devicePixelRatio }  // on whole pixels, or the layer below is blurred
+        readonly property real room: whole(root.width - 2 * 130)
+        readonly property bool longer: tabRow.width > room
         width: Math.min(room, tabRow.width); height: 40
-        contentWidth: tabRow.width; clip: contentWidth > width; boundsBehavior: Flickable.StopAtBounds
-        anchors.horizontalCenter: parent.horizontalCenter
+        contentWidth: tabRow.width; clip: longer; boundsBehavior: Flickable.StopAtBounds
+        x: whole((parent.width - width) / 2)
+        // With more folders than fit, the row melts away at the side where it goes on
+        layer.enabled: longer
+        layer.effect: MultiEffect { maskEnabled: true; maskSource: tabMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
         y: 28 - (1 - root.chrome) * 26
         opacity: root.chrome
         Behavior on contentX { enabled: !tabBar.moving; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
@@ -313,7 +334,7 @@ Item {
                     required property var modelData
                     text: modelData.name; icon: modelData.id === "*" ? "heart" : ""
                     on: root.tab === modelData.id
-                    onOnChanged: if (on) tabBar.contentX = root.limit(x + width / 2 - tabBar.width / 2, 0, Math.max(0, tabBar.contentWidth - tabBar.width))
+                    onOnChanged: if (on) tabBar.contentX = tabBar.whole(root.limit(x + width / 2 - tabBar.width / 2, 0, Math.max(0, tabBar.contentWidth - tabBar.width)))
                     onClicked: root.chooseTab(modelData.id)
                 }
             }
