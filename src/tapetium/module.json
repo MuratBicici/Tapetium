@@ -1,8 +1,8 @@
 {
   "id": "tapetium",
   "name": "Tapetium",
-  "version": "0.2.0",
-  "engine": "0.3.3",
+  "version": "0.2.1",
+  "engine": "0.3.4",
   "update": "MuratBicici/Tapetium",
   "icon": "icon.png",
   "summary": { "en": "Full-screen wallpaper gallery", "tr": "Tam ekran duvar kağıdı galerisi" },

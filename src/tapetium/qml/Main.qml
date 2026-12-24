@@ -481,7 +481,8 @@ Item {
     }
 
     Label {
-        anchors.horizontalCenter: parent.horizontalCenter
+        x: 130; width: parent.width - 260; horizontalAlignment: Text.AlignHCenter  // beside the count, smaller on a small screen
+        fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8; elide: Text.ElideRight
         y: root.height - 34; opacity: root.chrome * 0.9; dim: true
         visible: root.item !== null
         text: [["←  →", root.t.key_browse], ["Enter", root.t.key_apply], ["F", root.t.key_favorite], ["1-4", root.t.key_parts], ...(gallery.screens.length > 1 ? [["M", root.t.key_screen]] : []), ["C", root.t.key_colors], ["Tab", root.t.key_tab], ["Esc", root.t.key_close]].map(p => p.join("  ")).join("      ")
